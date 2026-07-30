@@ -3,6 +3,7 @@ import anthropic
 import requests
 import re
 import json
+import os
 from bs4 import BeautifulSoup
 from datetime import datetime
 
@@ -112,14 +113,12 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# ── API key ───────────────────────────────────────────────────
-api_key = ""
-if hasattr(st, "secrets"):
+api_key = os.environ.get("ANTHROPIC_API_KEY", "")
+if not api_key and hasattr(st, "secrets"):
     api_key = st.secrets.get("ANTHROPIC_API_KEY", "")
 if not api_key:
     api_key = st.sidebar.text_input("🔑 Anthropic API Key", type="password")
 
-# ── Sidebar ───────────────────────────────────────────────────
 with st.sidebar:
     st.header("⚙️ Settings")
     model = st.selectbox("Model", ["claude-haiku-4-5-20251001", "claude-sonnet-4-6"])
@@ -140,7 +139,6 @@ with st.sidebar:
         if st.button(s, key=s):
             st.session_state["research_topic"] = s
 
-# ── Tools ─────────────────────────────────────────────────────
 def ddg_search(query: str, max_results: int = 5) -> list[dict]:
     """Search DuckDuckGo and return list of {title, url, snippet}."""
     try:
@@ -202,7 +200,6 @@ def scrape_page(url: str, max_chars: int = 2000) -> str:
     except:
         return ""
 
-# ── Agent functions ───────────────────────────────────────────
 def generate_queries(client, topic, model, n=4) -> list[str]:
     """Ask Claude to generate targeted search queries."""
     prompt = f"""Generate {n} specific search queries to thoroughly research this topic: "{topic}"
@@ -268,7 +265,6 @@ Reply ONLY with JSON:
     except:
         return {"action": "search", "query": topic, "reason": "fallback search"}
 
-# ── Log renderer ──────────────────────────────────────────────
 LOG_STYLES = {
     "think":  ("💭", "log-think"),
     "search": ("🔍", "log-search"),
@@ -288,7 +284,6 @@ def log(container, kind, text, meta=""):
         unsafe_allow_html=True
     )
 
-# ── Main UI ───────────────────────────────────────────────────
 st.title("🔬 Autonomous Research Agent")
 st.caption("Give the agent a topic — it decides what to search, reads the pages, and writes a full research report.")
 st.divider()
@@ -414,4 +409,3 @@ else:
     </div>""", unsafe_allow_html=True)
 
 st.divider()
-st.caption("Day 10 of 15-Day AI Automation Sprint · Autonomous Research Agent Capstone")
